@@ -194,11 +194,9 @@ The Software Requirements Specification, written for System Analysis and Design,
 
 ## How this was built
 
-Our development approach was to build the application with an AI coding assistant, Claude Code, while keeping personal responsibility for its direction, decisions and delivery.
+This application was developed from our SRS, based on the actual operations of Angel's Laundry – Langkaan 1.
 
-We wrote this system's SRS for System Analysis and Design, after looking at how Angel's Laundry – Langkaan 1 runs on paper. From our SRS and my decisions, Claude Code wrote the code, the automated tests and the documentation in this repository, like this README and DESIGN.md, and explained each part as we went.
-
-The direction and decisions were mine: approving each design, choosing between options, and deciding what to fix and what to keep. I ran the app on XAMPP and checked each screen in the browser as it was built, and I reviewed the app against our SRS to make sure it matches.
+Claude Code generated the implementation, automated tests and documentation. I directed the development process, selected design approaches, evaluated proposed solutions, tested the application on XAMPP and reviewed its functionality against our requirements.
 
 ## More documentation
 
