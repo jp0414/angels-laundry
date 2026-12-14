@@ -1,0 +1,26 @@
+<?php
+$t = fresh_db();
+check('contact numbers lose spaces and dashes', normalize_contact(' 0917-123 4567 ') === '09171234567');
+check('a number must be 11 digits starting with 09', normalize_contact('9171234567') === null && normalize_contact('091712345678') === null && normalize_contact('08171234567') === null && normalize_contact('0917abc4567') === null);
+check('account numbers ignore case, spaces and dashes', normalize_account_no(' abcd-efgh ') === 'ABCDEFGH');
+$nums = array_map(fn () => new_account_no($t), range(1, 300));
+check('account numbers are 8 characters from the safe alphabet', count(preg_grep('/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/', $nums)) === 300);
+$a = find_or_create_customer($t, '0917 123 4567', '  Ana Reyes ');
+check('a new number creates an account', $a['created'] && $a['customer']['contact_no'] === '09171234567' && $a['customer']['customer_name'] === 'Ana Reyes');
+$b = find_or_create_customer($t, '0917-123-4567', '');
+check('the same number finds the same account, no name needed', !$b['created'] && $b['customer']['customer_id'] === $a['customer']['customer_id']);
+check('a new customer needs a name', throws(fn () => find_or_create_customer($t, '09181234567', ' '), "Enter the customer's name."));
+check('a bad number is refused', throws(fn () => find_or_create_customer($t, '12345', 'Ben'), 'Enter an 11-digit mobile number starting with 09.'));
+$c = find_or_create_customer($t, '09181112222', 'Ben Cruz')['customer'];
+check('a number change needs the in-person tick', throws(fn () => change_contact_number($t, $c['customer_id'], '09183334444', false), 'Tick the box to confirm the customer is here in person with their e-receipt or official receipt.'));
+check('a number that belongs to another account is refused', throws(fn () => change_contact_number($t, $c['customer_id'], '0917 123 4567', true), 'That number already belongs to another account.'));
+$t->exec("UPDATE Customers SET failed_attempts = 3, locked_until = '2026-12-08 10:00:00' WHERE customer_id = {$c['customer_id']}");
+$t->exec("INSERT INTO CustomerSessions VALUES (REPEAT('a', 64), {$c['customer_id']}, '2026-12-08 09:00:00')");
+change_contact_number($t, $c['customer_id'], '0918-333-4444', true);
+$row = $t->query("SELECT contact_no, failed_attempts, locked_until FROM Customers WHERE customer_id = {$c['customer_id']}")->fetch();
+check('the new number is saved and the lock cleared', $row['contact_no'] === '09183334444' && (int) $row['failed_attempts'] === 0 && $row['locked_until'] === null);
+check('…and the customer is signed out everywhere', (int) $t->query("SELECT COUNT(*) FROM CustomerSessions WHERE customer_id = {$c['customer_id']}")->fetchColumn() === 0);
+$t->exec("INSERT INTO CustomerSessions VALUES (REPEAT('b', 64), {$c['customer_id']}, '2026-12-08 10:00:00')");
+check('a "change" to the number they already have is refused', throws(fn () => change_contact_number($t, $c['customer_id'], '0918-333-4444', true), "That's already their number."));
+check('…and they stay signed in', (int) $t->query("SELECT COUNT(*) FROM CustomerSessions WHERE customer_id = {$c['customer_id']}")->fetchColumn() === 1);
+check('a customer who no longer exists is refused', throws(fn () => change_contact_number($t, 999999, '09185556666', true), 'Customer not found.'));

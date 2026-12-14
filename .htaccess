@@ -1,0 +1,22 @@
+# Angel's Laundry - Apache settings for http://localhost/angel-laundry/
+# The private folders (app, config, database, scripts, tests, docs, tools) each hold their own "Require all denied".
+
+Options -Indexes
+
+# Never serve anything whose name starts with a dot: .git, .gitignore, .htaccess and other tool folders.
+RedirectMatch 404 /\.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Never serve the project's notes (README.md, PRODUCT.md, DESIGN.md): they are for the repo, not for visitors.
+<FilesMatch "\.md$">
+    Require all denied
+</FilesMatch>
+
+# Static files may be cached for a year: asset() adds ?v=<last modified time>, so a changed file gets a new URL.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|png|webp|ico|woff2)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

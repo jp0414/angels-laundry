@@ -1,0 +1,12 @@
+{
+  "name": "angel-laundry-screenshots",
+  "private": true,
+  "description": "Takes the app's screenshots for the README and the finals write-up. See shoot.mjs.",
+  "type": "module",
+  "scripts": {
+    "shoot": "node shoot.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "26.0.0"
+  }
+}

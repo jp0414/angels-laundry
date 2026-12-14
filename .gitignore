@@ -1,0 +1,8 @@
+# Local database settings: copy config/database.example.php to config/database.php
+config/database.php
+# The original logo prints the shop's contact number, so it stays out of the repo
+docs/source/
+# Screenshot tool packages (tools/screenshots)
+node_modules/
+# Python's compiled cache from tools/logo/clean_logo.py
+__pycache__/

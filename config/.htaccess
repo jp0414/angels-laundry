@@ -1,0 +1,2 @@
+# Private folder: the web server never serves anything in here.
+Require all denied

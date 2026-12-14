@@ -1,0 +1,22 @@
+<?php
+check('In Progress can go to Ready for Pickup or Unclaimed', allowed_next_statuses('In Progress') === ['Ready for Pickup', 'Unclaimed']);
+check('Ready for Pickup can go back to In Progress, or to Unclaimed', allowed_next_statuses('Ready for Pickup') === ['In Progress', 'Unclaimed']);
+check('Unclaimed and Claimed change only through release', allowed_next_statuses('Unclaimed') === [] && allowed_next_statuses('Claimed') === []);
+$t = fresh_db(); ['staff' => $s] = seed_staff($t); $now = at('2026-12-08 15:00:00');
+$id = new_order($t, $s, at('2026-12-08 09:00:00'));
+change_status($t, $s, $id, 'Ready for Pickup', $now);
+$x = load_sale($t, $id, $now);
+check('a status change is recorded with its time', $x['status'] === 'Ready for Pickup' && $x['status_at'] === '2026-12-08 15:00:00' && count($x['statuses']) === 2);
+check('Claimed is set only by release', throws(fn () => change_status($t, $s, $id, 'Claimed', $now), 'Use Release to mark an order Claimed.'));
+change_status($t, $s, $id, 'Unclaimed', $now->modify('+1 minute'));
+check('an Unclaimed order stays in the open list', in_array($id, open_order_ids($t), true));
+check('Unclaimed does not go back', throws(fn () => change_status($t, $s, $id, 'In Progress', $now), "Can't change an order from Unclaimed to In Progress."));
+$c = new_order($t, $s, at('2026-12-08 10:00:00'));
+force_revision($t, $c, $s, 'cancel', '2026-12-08 10:30:00', 'Duplicate');
+check('a cancelled order has no status changes', throws(fn () => change_status($t, $s, $c, 'Ready for Pickup', $now), 'This order was cancelled.'));
+$p = new_order($t, $s, at('2026-12-08 11:00:00'));
+set_promised_ready($t, $p, at('2026-12-08 17:30:00'), $now);
+check('the promised ready time can be set', load_sale($t, $p, $now)['promised_ready_at'] === '2026-12-08 17:30:00');
+set_promised_ready($t, $p, null, $now);
+check('…and cleared', load_sale($t, $p, $now)['promised_ready_at'] === null);
+check('…but not before drop-off', throws(fn () => set_promised_ready($t, $p, at('2026-12-08 10:00:00'), $now), 'The promised ready time must be after drop-off.'));
